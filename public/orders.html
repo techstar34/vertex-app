@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Order - Vertex</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="particles"></div>
+
+  <nav class="navbar">
+    <div class="logo">VERTEX</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/contact.html">Contact</a></li>
+      <li><a href="/orders.html">Book Order</a></li>
+    </ul>
+  </nav>
+
+  <section class="hero" style="min-height: 100vh; padding-top: 100px;">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="form-container glass-card" style="max-width: 600px; width: 90%;">
+      <h2 class="section-title" style="font-size: 1.8rem; margin-bottom: 0.5rem;">Book Your <span>Project</span></h2>
+      <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Tell us about your requirements</p>
+      
+      <form id="orderForm">
+        <div class="form-group">
+          <label>Service Type</label>
+          <select id="serviceType" required>
+            <option value="">Select a service</option>
+            <option value="website">Website Development</option>
+            <option value="app">App Development</option>
+            <option value="server">Server Maintenance</option>
+            <option value="promotion">Digital Promotion</option>
+            <option value="maintenance">Website Maintenance</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Project Details</label>
+          <textarea id="projectDetails" placeholder="Describe your project requirements..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Budget Range</label>
+          <select id="budget" required>
+            <option value="">Select budget range</option>
+            <option value="under_500">Under $500</option>
+            <option value="500_1000">$500 - $1,000</option>
+            <option value="1000_3000">$1,000 - $3,000</option>
+            <option value="3000_5000">$3,000 - $5,000</option>
+            <option value="5000_plus">$5,000+</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Order</button>
+      </form>
+      
+      <div id="orderSuccess" style="display: none; text-align: center; margin-top: 2rem;">
+        <h3 style="color: var(--neon-green); margin-bottom: 1rem;">✓ Order Submitted!</h3>
+        <p style="color: var(--text-secondary);">We'll review your requirements and get back to you soon.</p>
+        <a href="/dashboard.html" class="btn btn-secondary" style="margin-top: 1rem;">View My Orders</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/main.js"></script>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const plan = urlParams.get('plan');
+    if (plan) {
+      const budgetSelect = document.getElementById('budget');
+      if (plan === 'starter') budgetSelect.value = 'under_500';
+      if (plan === 'professional') budgetSelect.value = '1000_3000';
+      if (plan === 'enterprise') budgetSelect.value = '5000_plus';
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (!isLoggedIn()) {
+        showToast('Please login to place an order', 'error');
+        setTimeout(() => window.location.href = '/login.html', 1500);
+        return;
+      }
+
+      const service_type = document.getElementById('serviceType').value;
+      const project_details = document.getElementById('projectDetails').value;
+      const budget = document.getElementById('budget').value;
+
+      try {
+        await apiRequest('/orders', {
+          method: 'POST',
+          body: { service_type, project_details, budget }
+        });
+
+        document.getElementById('orderForm').style.display = 'none';
+        document.getElementById('orderSuccess').style.display = 'block';
+        showToast('Order placed successfully!');
+      } catch (error) {
+        console.error('Order error:', error);
+      }
+    });
+  </script>
+</body>
+</html>
+

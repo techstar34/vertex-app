@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact & Support - Vertex</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="particles"></div>
+
+  <nav class="navbar">
+    <div class="logo">VERTEX</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/contact.html">Contact</a></li>
+      <li><a href="/orders.html">Book Order</a></li>
+    </ul>
+  </nav>
+
+  <section class="section" style="padding-top: 120px;">
+    <h2 class="section-title fade-in">Get In <span>Touch</span></h2>
+    <p class="section-subtitle fade-in">We're here to help you with any questions</p>
+
+    <div class="services-grid" style="max-width: 1200px; margin-bottom: 4rem;">
+      <div class="glass-card fade-in" style="text-align: center;">
+        <div class="service-icon">📧</div>
+        <h3>Email Us</h3>
+        <p>contact@vertex.com</p>
+        <p style="margin-top: 0.5rem;">support@vertex.com</p>
+      </div>
+      <div class="glass-card fade-in" style="text-align: center;">
+        <div class="service-icon">📞</div>
+        <h3>Call Us</h3>
+        <p>+1 (555) 123-4567</p>
+        <p style="margin-top: 0.5rem;">Mon-Fri 9AM-6PM EST</p>
+      </div>
+      <div class="glass-card fade-in" style="text-align: center;">
+        <div class="service-icon">💬</div>
+        <h3>Live Chat</h3>
+        <p>Available 24/7</p>
+        <p style="margin-top: 0.5rem;">Average response: 5 min</p>
+      </div>
+    </div>
+
+    <div style="max-width: 800px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+      <div class="glass-card fade-in">
+        <h3 style="margin-bottom: 1.5rem;">Send Message</h3>
+        <form id="contactForm">
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="contactName" placeholder="Your name" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="contactEmail" placeholder="Your email" required>
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" id="contactSubject" placeholder="Message subject" required>
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea id="contactMessage" placeholder="Your message..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+        </form>
+      </div>
+
+      <div class="glass-card fade-in">
+        <h3 style="margin-bottom: 1.5rem;">Support Ticket</h3>
+        <form id="ticketForm">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="ticketCategory" required>
+              <option value="">Select category</option>
+              <option value="technical">Technical Issue</option>
+              <option value="billing">Billing</option>
+              <option value="general">General Inquiry</option>
+              <option value="feature">Feature Request</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" id="ticketSubject" placeholder="Ticket subject" required>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="ticketMessage" placeholder="Describe your issue..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-secondary" style="width: 100%;">Create Ticket</button>
+        </form>
+        <p id="ticketLoginMsg" style="text-align: center; color: var(--text-secondary); margin-top: 1rem; display: none;">
+          Please <a href="/login.html" style="color: var(--neon-blue);">login</a> to create a support ticket
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-logo">VERTEX</div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/orders.html">Book Order</a>
+        <a href="/contact.html">Contact</a>
+      </div>
+      <p>&copy; 2024 Vertex Software Development Company. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/js/main.js"></script>
+  <script>
+    if (!isLoggedIn()) {
+      document.getElementById('ticketForm').style.display = 'none';
+      document.getElementById('ticketLoginMsg').style.display = 'block';
+    }
+
+    document.getElementById('contactForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('contactName').value;
+      const email = document.getElementById('contactEmail').value;
+      const subject = document.getElementById('contactSubject').value;
+      const message = document.getElementById('contactMessage').value;
+
+      try {
+        await apiRequest('/contact', {
+          method: 'POST',
+          body: { name, email, subject, message }
+        });
+        showToast('Message sent successfully!');
+        document.getElementById('contactForm').reset();
+      } catch (error) {
+        console.error('Contact error:', error);
+      }
+    });
+
+    document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const category = document.getElementById('ticketCategory').value;
+      const subject = document.getElementById('ticketSubject').value;
+      const message = document.getElementById('ticketMessage').value;
+
+      try {
+        await apiRequest('/contact/ticket', {
+          method: 'POST',
+          body: { category, subject, message }
+        });
+        showToast('Support ticket created successfully!');
+        document.getElementById('ticketForm').reset();
+      } catch (error) {
+        console.error('Ticket error:', error);
+      }
+    });
+  </script>
+</body>
+</html>
+

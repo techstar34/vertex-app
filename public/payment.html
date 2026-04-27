@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments - Vertex</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Razorpay-like Checkout Modal */
+    .razorpay-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.3s ease;
+    }
+    .razorpay-modal-overlay.active { display: flex; }
+    .razorpay-modal {
+      background: #1a1a2e;
+      border: 1px solid rgba(0, 243, 255, 0.2);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.4s ease;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.6), 0 0 40px rgba(0, 243, 255, 0.1);
+    }
+    .razorpay-header {
+      padding: 1.5rem 1.5rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .razorpay-header h3 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-blue);
+      font-size: 1.1rem;
+    }
+    .razorpay-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+    }
+    .razorpay-close:hover {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+    .razorpay-amount-bar {
+      background: linear-gradient(135deg, rgba(0,243,255,0.15), rgba(188,19,254,0.15));
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .razorpay-amount-bar .label {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+    .razorpay-amount-bar .amount {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      color: var(--neon-green);
+    }
+    .razorpay-body {
+      padding: 1.5rem;
+    }
+    .method-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+    }
+    .method-tab {
+      flex: 1;
+      min-width: 80px;
+      padding: 0.8rem 0.5rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .method-tab:hover {
+      border-color: var(--neon-blue);
+      background: rgba(0,243,255,0.05);
+    }
+    .method-tab.active {
+      border-color: var(--neon-blue);
+      background: rgba(0,243,255,0.1);
+      color: var(--neon-blue);
+      box-shadow: 0 0 15px rgba(0,243,255,0.15);
+    }
+    .method-tab .icon {
+      font-size: 1.4rem;
+    }
+    .razorpay-input {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      color: white;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    .razorpay-input:focus {
+      outline: none;
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 15px rgba(0,243,255,0.1);
+    }
+    .razorpay-input::placeholder { color: rgba(255,255,255,0.3); }
+    .razorpay-label {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      margin-bottom: 0.4rem;
+      margin-left: 0.2rem;
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .razorpay-btn {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 0.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .razorpay-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0,243,255,0.3);
+    }
+    .razorpay-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .razorpay-secure {
+      text-align: center;
+      padding: 1rem;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .razorpay-processing {
+      text-align: center;
+      padding: 3rem 1.5rem;
+    }
+    .razorpay-processing .spinner {
+      width: 60px; height: 60px;
+      border-width: 4px;
+      margin: 0 auto 1.5rem;
+    }
+    .razorpay-success {
+      text-align: center;
+      padding: 3rem 1.5rem;
+    }
+    .success-icon {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(0,255,136,0.2), rgba(0,255,136,0.05));
+      border: 2px solid var(--neon-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin: 0 auto 1.5rem;
+      animation: scaleIn 0.5s ease;
+    }
+    .upi-apps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+    .upi-app {
+      padding: 0.8rem 0.5rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .upi-app:hover, .upi-app.selected {
+      border-color: var(--neon-blue);
+      background: rgba(0,243,255,0.08);
+      color: var(--neon-blue);
+    }
+    .upi-app .app-icon {
+      font-size: 1.6rem;
+      margin-bottom: 0.3rem;
+    }
+    .netbanking-list {
+      display: grid;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .bank-option {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.8rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+    .bank-option:hover, .bank-option.selected {
+      border-color: var(--neon-blue);
+      background: rgba(0,243,255,0.08);
+      color: white;
+    }
+    .wallet-list {
+      display: grid;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .wallet-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: var(--text-secondary);
+    }
+    .wallet-option:hover, .wallet-option.selected {
+      border-color: var(--neon-blue);
+      background: rgba(0,243,255,0.08);
+      color: white;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes scaleIn { from { transform: scale(0); } to { transform: scale(1); } }
+  </style>
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="particles"></div>
+
+  <nav class="navbar">
+    <div class="logo">VERTEX</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/dashboard.html">Dashboard</a></li>
+      <li><a href="/orders.html">Book Order</a></li>
+    </ul>
+  </nav>
+
+  <section class="hero" style="min-height: 100vh; padding-top: 100px;">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div style="max-width: 1000px; width: 90%; margin: 0 auto;">
+      <h2 class="section-title" style="font-size: 1.8rem; margin-bottom: 0.5rem;">My <span>Payments</span></h2>
+      <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">Secure payments powered by Vertex Pay</p>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div class="glass-card" style="text-align: center;">
+          <h3 style="font-size: 2rem; color: var(--neon-green);" id="totalPaid">$0.00</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Total Paid</p>
+        </div>
+        <div class="glass-card" style="text-align: center;">
+          <h3 style="font-size: 2rem; color: var(--neon-blue);" id="pendingCount">0</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Pending</p>
+        </div>
+        <div class="glass-card" style="text-align: center;">
+          <h3 style="font-size: 2rem; color: var(--neon-purple);" id="totalOrdersCount">0</h3>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Orders</p>
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h3 style="font-family: 'Orbitron', sans-serif;">Make a <span style="color: var(--neon-blue);">Payment</span></h3>
+        </div>
+        <div id="orderSelectArea">
+          <label class="razorpay-label">Select Order to Pay</label>
+          <select id="paymentOrder" class="razorpay-input" style="margin-bottom: 1rem;">
+            <option value="">-- Choose an order --</option>
+          </select>
+          <div id="orderDetails" style="display: none; padding: 1rem; background: rgba(0,243,255,0.05); border-radius: 10px; margin-bottom: 1rem; border: 1px solid rgba(0,243,255,0.1);">
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">Service: <span id="detailService" style="color: white;"></span></p>
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">Budget: <span id="detailBudget" style="color: white;"></span></p>
+            <p style="color: var(--text-secondary); font-size: 0.85rem;">Status: <span id="detailStatus" style="color: white;"></span></p>
+          </div>
+          <div style="display: flex; gap: 1rem;">
+            <div style="flex: 1;">
+              <label class="razorpay-label">Amount ($)</label>
+              <input type="number" id="paymentAmount" class="razorpay-input" placeholder="0.00" min="1" step="0.01">
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+              <button onclick="openCheckout()" class="btn btn-primary" style="padding: 0.9rem 2rem; margin-bottom: 1rem;">
+                Pay Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1rem;">Payment <span style="color: var(--neon-blue);">History</span></h3>
+      <div id="paymentsList">
+        <div class="spinner" style="margin: 2rem auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Razorpay-like Checkout Modal -->
+  <div id="checkoutModal" class="razorpay-modal-overlay">
+    <div class="razorpay-modal">
+      <div class="razorpay-header">
+        <h3>Vertex Pay</h3>
+        <button class="razorpay-close" onclick="closeCheckout()">&times;</button>
+      </div>
+
+      <div class="razorpay-amount-bar">
+        <span class="label">Total Amount</span>
+        <span class="amount" id="checkoutAmount">$0.00</span>
+      </div>
+
+      <div id="checkoutContent">
+        <div class="razorpay-body">
+          <div class="method-tabs">
+            <div class="method-tab active" onclick="selectMethod('card')">
+              <span class="icon">💳</span>
+              <span>Card</span>
+            </div>
+            <div class="method-tab" onclick="selectMethod('upi')">
+              <span class="icon">📱</span>
+              <span>UPI</span>
+            </div>
+            <div class="method-tab" onclick="selectMethod('netbanking')">
+              <span class="icon">🏦</span>
+              <span>Net Banking</span>
+            </div>
+            <div class="method-tab" onclick="selectMethod('wallet')">
+              <span class="icon">👛</span>
+              <span>Wallet</span>
+            </div>
+          </div>
+
+          <!-- Card Payment -->
+          <div id="method-card">
+            <label class="razorpay-label">Card Number</label>
+            <input type="text" id="cardNumber" class="razorpay-input" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCardNumber(this)">
+            <div class="input-row">
+              <div>
+                <label class="razorpay-label">Expiry (MM/YY)</label>
+                <input type="text" id="cardExpiry" class="razorpay-input" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)">
+              </div>
+              <div>
+                <label class="razorpay-label">CVV</label>
+                <input type="password" id="cardCvv" class="razorpay-input" placeholder="123" maxlength="3" inputmode="numeric">
+              </div>
+            </div>
+            <label class="razorpay-label">Name on Card</label>
+            <input type="text" id="cardName" class="razorpay-input" placeholder="JOHN DOE">
+          </div>
+
+          <!-- UPI Payment -->
+          <div id="method-upi" style="display: none;">
+            <label class="razorpay-label">Pay via UPI App</label>
+            <div class="upi-apps">
+              <div class="upi-app" onclick="selectUpiApp(this, 'gpay')">
+                <div class="app-icon">G</div>
+                <div>Google Pay</div>
+              </div>
+              <div class="upi-app" onclick="selectUpiApp(this, 'phonepe')">
+                <div class="app-icon">P</div>
+                <div>PhonePe</div>
+              </div>
+              <div class="upi-app" onclick="selectUpiApp(this, 'paytm')">
+                <div class="app-icon">Pay</div>
+                <div>Paytm</div>
+              </div>
+              <div class="upi-app" onclick="selectUpiApp(this, 'other')">
+                <div class="app-icon">@</div>
+                <div>Other</div>
+              </div>
+            </div>
+            <label class="razorpay-label">UPI ID</label>
+            <input type="text" id="upiId" class="razorpay-input" placeholder="yourname@upi">
+          </div>
+
+          <!-- Net Banking -->
+          <div id="method-netbanking" style="display: none;">
+            <label class="razorpay-label">Select Bank</label>
+            <div class="netbanking-list">
+              <div class="bank-option" onclick="selectBank(this, 'hdfc')">
+                <span>🏦</span> HDFC Bank
+              </div>
+              <div class="bank-option" onclick="selectBank(this, 'sbi')">
+                <span>🏦</span> State Bank of India
+              </div>
+              <div class="bank-option" onclick="selectBank(this, 'icici')">
+                <span>🏦</span> ICICI Bank
+              </div>
+              <div class="bank-option" onclick="selectBank(this, 'axis')">
+                <span>🏦</span> Axis Bank
+              </div>
+              <div class="bank-option" onclick="selectBank(this, 'kotak')">
+                <span>🏦</span> Kotak Mahindra Bank
+              </div>
+            </div>
+          </div>
+
+          <!-- Wallet -->
+          <div id="method-wallet" style="display: none;">
+            <label class="razorpay-label">Select Wallet</label>
+            <div class="wallet-list">
+              <div class="wallet-option" onclick="selectWallet(this, 'paytm')">
+                <span>👛 Paytm Wallet</span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Link Account</span>
+              </div>
+              <div class="wallet-option" onclick="selectWallet(this, 'amazon')">
+                <span>👛 Amazon Pay</span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Link Account</span>
+              </div>
+              <div class="wallet-option" onclick="selectWallet(this, 'mobikwik')">
+                <span>👛 Mobikwik</span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Link Account</span>
+              </div>
+              <div class="wallet-option" onclick="selectWallet(this, 'freecharge')">
+                <span>👛 Freecharge</span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Link Account</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="payButton" onclick="processPayment()" class="razorpay-btn">
+            Pay <span id="btnAmount">$0.00</span>
+          </button>
+        </div>
+
+        <div class="razorpay-secure">
+          🔒 Secured by Vertex Pay | PCI-DSS Compliant | 256-bit SSL Encryption
+        </div>
+      </div>
+
+      <!-- Processing State -->
+      <div id="checkoutProcessing" style="display: none;">
+        <div class="razorpay-processing">
+          <div class="spinner"></div>
+          <h4 style="color: var(--neon-blue); margin-bottom: 0.5rem;">Processing Payment...</h4>
+          <p style="color: var(--text-secondary); font-size: 0.85rem;">Please do not close or refresh this window</p>
+          <p id="processingStep" style="color: var(--neon-purple); font-size: 0.8rem; margin-top: 1rem;">Initiating secure connection...</p>
+        </div>
+      </div>
+
+      <!-- Success State -->
+      <div id="checkoutSuccess" style="display: none;">
+        <div class="razorpay-success">
+          <div class="success-icon">✓</div>
+          <h4 style="color: var(--neon-green); font-size: 1.2rem; margin-bottom: 0.5rem;">Payment Successful!</h4>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.3rem;">Transaction ID</p>
+          <p id="successTxnId" style="color: var(--neon-blue); font-family: 'Orbitron', sans-serif; font-size: 1rem; margin-bottom: 1.5rem;"></p>
+          <p style="color: var(--text-secondary); font-size: 0.85rem;">Amount Paid: <span id="successAmount" style="color: white;"></span></p>
+          <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">Payment Method: <span id="successMethod" style="color: white;"></span></p>
+          <button onclick="closeCheckout(); resetCheckout(); loadPayments();" class="btn btn-primary" style="width: 200px;">Done</button>
+        </div>
+      </div>
+
+      <!-- Failed State -->
+      <div id="checkoutFailed" style="display: none;">
+        <div class="razorpay-success">
+          <div class="success-icon" style="border-color: var(--neon-pink); background: linear-gradient(135deg, rgba(255,0,85,0.2), rgba(255,0,85,0.05));">✕</div>
+          <h4 style="color: var(--neon-pink); font-size: 1.2rem; margin-bottom: 0.5rem;">Payment Failed</h4>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">We couldn't process your payment. Please try again.</p>
+          <button onclick="showCheckoutContent()" class="btn btn-secondary" style="width: 200px;">Try Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script>
+    if (!isLoggedIn()) {
+      window.location.href = '/login.html';
+    }
+
+    let currentOrder = null;
+    let selectedMethod = 'card';
+    let selectedUpiApp = null;
+    let selectedBank = null;
+    let selectedWallet = null;
+    let currentPaymentId = null;
+    let eventSource = null;
+
+    async function loadOrdersForPayment() {
+      try {
+        const data = await apiRequest('/orders/my-orders');
+        const select = document.getElementById('paymentOrder');
+        const activeOrders = data.orders.filter(o => o.status !== 'cancelled');
+
+        document.getElementById('totalOrdersCount').textContent = data.orders.length;
+
+        if (activeOrders.length === 0) {
+          document.getElementById('orderSelectArea').innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 1rem;">No orders available for payment. <a href="/orders.html" style="color: var(--neon-blue);">Book an order first</a></p>';
+          return;
+        }
+
+        activeOrders.forEach(order => {
+          const option = document.createElement('option');
+          option.value = order.id;
+          option.textContent = '#' + order.id + ' - ' + order.service_type.replace(/_/g, ' ').toUpperCase();
+          option.dataset.service = order.service_type;
+          option.dataset.budget = order.budget;
+          option.dataset.status = order.status;
+          select.appendChild(option);
+        });
+
+        select.addEventListener('change', function() {
+          const opt = this.options[this.selectedIndex];
+          if (this.value) {
+            currentOrder = { id: parseInt(this.value), service_type: opt.dataset.service, budget: opt.dataset.budget, status: opt.dataset.status };
+            document.getElementById('orderDetails').style.display = 'block';
+            document.getElementById('detailService').textContent = opt.dataset.service.replace(/_/g, ' ').toUpperCase();
+            document.getElementById('detailBudget').textContent = opt.dataset.budget.replace(/_/g, ' ').toUpperCase();
+            document.getElementById('detailStatus').textContent = opt.dataset.status.replace(/_/g, ' ').toUpperCase();
+            const budgetMap = { 'under_500': 299, '500_1000': 799, '1000_5000': 2499, 'above_5000': 5000 };
+            document.getElementById('paymentAmount').value = budgetMap[opt.dataset.budget] || '';
+          } else {
+            currentOrder = null;
+            document.getElementById('orderDetails').style.display = 'none';
+          }
+        });
+      } catch (error) {
+        console.error('Load orders error:', error);
+      }
+    }
+
+    function openCheckout() {
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+      if (!currentOrder) {
+        showToast('Please select an order first', 'error');
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid amount', 'error');
+        return;
+      }
+      document.getElementById('checkoutAmount').textContent = '$' + amount.toFixed(2);
+      document.getElementById('btnAmount').textContent = '$' + amount.toFixed(2);
+      document.getElementById('checkoutModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCheckout() {
+      document.getElementById('checkoutModal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function selectMethod(method) {
+      selectedMethod = method;
+      document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      ['card', 'upi', 'netbanking', 'wallet'].forEach(m => {
+        document.getElementById('method-' + m).style.display = m === method ? 'block' : 'none';
+      });
+    }
+
+    function selectUpiApp(el, app) {
+      document.querySelectorAll('.upi-app').forEach(a => a.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedUpiApp = app;
+    }
+
+    function selectBank(el, bank) {
+      document.querySelectorAll('.bank-option').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedBank = bank;
+    }
+
+    function selectWallet(el, wallet) {
+      document.querySelectorAll('.wallet-option').forEach(w => w.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedWallet = wallet;
+    }
+
+    function formatCardNumber(input) {
+      let value = input.value.replace(/\s/g, '').replace(/\D/g, '');
+      value = value.substring(0, 16);
+      input.value = value.match(/.{1,4}/g)?.join(' ') || value;
+    }
+
+    function formatExpiry(input) {
+      let value = input.value.replace(/\D/g, '');
+      if (value.length >= 2) {
+        value = value.substring(0, 2) + '/' + value.substring(2, 4);
+      }
+      input.value = value;
+    }
+
+    function showCheckoutContent() {
+      document.getElementById('checkoutContent').style.display = 'block';
+      document.getElementById('checkoutProcessing').style.display = 'none';
+      document.getElementById('checkoutSuccess').style.display = 'none';
+      document.getElementById('checkoutFailed').style.display = 'none';
+    }
+
+    function showProcessing() {
+      document.getElementById('checkoutContent').style.display = 'none';
+      document.getElementById('checkoutProcessing').style.display = 'block';
+      document.getElementById('checkoutSuccess').style.display = 'none';
+      document.getElementById('checkoutFailed').style.display = 'none';
+    }
+
+    function showSuccess(txnId, amount, method) {
+      document.getElementById('checkoutContent').style.display = 'none';
+      document.getElementById('checkoutProcessing').style.display = 'none';
+      document.getElementById('checkoutSuccess').style.display = 'block';
+      document.getElementById('checkoutFailed').style.display = 'none';
+      document.getElementById('successTxnId').textContent = txnId;
+      document.getElementById('successAmount').textContent = '$' + parseFloat(amount).toFixed(2);
+      document.getElementById('successMethod').textContent = method.toUpperCase();
+    }
+
+    function showFailed() {
+      document.getElementById('checkoutContent').style.display = 'none';
+      document.getElementById('checkoutProcessing').style.display = 'none';
+      document.getElementById('checkoutSuccess').style.display = 'none';
+      document.getElementById('checkoutFailed').style.display = 'block';
+    }
+
+    function resetCheckout() {
+      document.getElementById('cardNumber').value = '';
+      document.getElementById('cardExpiry').value = '';
+      document.getElementById('cardCvv').value = '';
+      document.getElementById('cardName').value = '';
+      document.getElementById('upiId').value = '';
+      document.querySelectorAll('.upi-app, .bank-option, .wallet-option').forEach(el => el.classList.remove('selected'));
+      selectedUpiApp = null;
+      selectedBank = null;
+      selectedWallet = null;
+      selectMethod('card');
+      document.querySelector('.method-tab').click();
+    }
+
+    async function processPayment() {
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+
+      // Validate based on method
+      if (selectedMethod === 'card') {
+        const num = document.getElementById('cardNumber').value.replace(/\s/g, '');
+        if (num.length < 16) { showToast('Enter valid card number', 'error'); return; }
+        if (!document.getElementById('cardExpiry').value) { showToast('Enter expiry date', 'error'); return; }
+        if (!document.getElementById('cardCvv').value) { showToast('Enter CVV', 'error'); return; }
+      } else if (selectedMethod === 'upi') {
+        if (!document.getElementById('upiId').value) { showToast('Enter UPI ID', 'error'); return; }
+      } else if (selectedMethod === 'netbanking') {
+        if (!selectedBank) { showToast('Select a bank', 'error'); return; }
+      } else if (selectedMethod === 'wallet') {
+        if (!selectedWallet) { showToast('Select a wallet', 'error'); return; }
+      }
+
+      showProcessing();
+
+      const steps = ['Initiating secure connection...', 'Verifying payment details...', 'Processing transaction...', 'Finalizing payment...'];
+      let stepIdx = 0;
+      const stepInterval = setInterval(() => {
+        if (stepIdx < steps.length) {
+          document.getElementById('processingStep').textContent = steps[stepIdx++];
+        }
+      }, 600);
+
+      try {
+        const createData = await apiRequest('/payment/create', {
+          method: 'POST',
+          body: { order_id: currentOrder.id, amount: amount, method: selectedMethod }
+        });
+
+        currentPaymentId = createData.payment.id;
+
+        await new Promise(r => setTimeout(r, 2500));
+
+        const verifyData = await apiRequest('/payment/verify', {
+          method: 'POST',
+          body: { payment_id: currentPaymentId }
+        });
+
+        clearInterval(stepInterval);
+        showSuccess(verifyData.payment.transaction_id, amount, selectedMethod);
+        showToast('Payment successful!');
+        loadPayments();
+      } catch (error) {
+        clearInterval(stepInterval);
+        showFailed();
+        showToast('Payment failed. Please try again.', 'error');
+      }
+    }
+
+    async function loadPayments() {
+      try {
+        const data = await apiRequest('/payment/my-payments');
+        const container = document.getElementById('paymentsList');
+
+        let totalPaid = 0;
+        let pendingCount = 0;
+
+        data.payments.forEach(p => {
+          if (p.status === 'completed') totalPaid += parseFloat(p.amount);
+          if (p.status === 'pending') pendingCount++;
+        });
+
+        document.getElementById('totalPaid').textContent = '$' + totalPaid.toFixed(2);
+        document.getElementById('pendingCount').textContent = pendingCount;
+
+        if (data.payments.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No payments yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>Order</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction ID</th><th>Date</th></tr></thead><tbody>';
+        data.payments.forEach(p => {
+          html += '<tr>' +
+            '<td>#' + p.id + '</td>' +
+            '<td>#' + p.order_id + ' - ' + (p.service_type || '').replace(/_/g, ' ').toUpperCase() + '</td>' +
+            '<td>$' + parseFloat(p.amount).toFixed(2) + '</td>' +
+            '<td>' + p.method.toUpperCase() + '</td>' +
+            '<td><span class="status-badge status-' + p.status + '">' + p.status + '</span></td>' +
+            '<td>' + (p.transaction_id || '-') + '</td>' +
+            '<td>' + new Date(p.created_at).toLocaleDateString() + '</td>' +
+          '</tr>';
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('paymentsList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load payments</p>';
+      }
+    }
+
+    function initPaymentStream() {
+      const token = getToken();
+      if (!token) return;
+
+      eventSource = new EventSource('/api/payment/stream?token=' + token);
+
+      eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'payment_completed') {
+          showToast('Payment #' + data.id + ' completed!', 'success');
+          loadPayments();
+        }
+      };
+
+      eventSource.onerror = () => {
+        setTimeout(initPaymentStream, 5000);
+      };
+    }
+
+    // Close modal on overlay click
+    document.getElementById('checkoutModal').addEventListener('click', function(e) {
+      if (e.target === this) closeCheckout();
+    });
+
+    // Escape key to close
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeCheckout();
+    });
+
+    loadOrdersForPayment();
+    loadPayments();
+    initPaymentStream();
+  </script>
+</body>
+</html>
+

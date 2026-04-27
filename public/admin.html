@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Vertex</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="particles"></div>
+
+  <nav class="navbar">
+    <div class="logo">VERTEX ADMIN</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="#" onclick="logout(); return false;" style="color: var(--neon-pink);">Logout</a></li>
+    </ul>
+  </nav>
+
+  <div class="dashboard-grid">
+    <aside class="sidebar">
+      <h3 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem; color: var(--neon-blue);">Admin Menu</h3>
+      <ul class="sidebar-menu">
+        <li><a href="#" class="active" onclick="showSection('overview'); return false;">Overview</a></li>
+        <li><a href="#" onclick="showSection('orders'); return false;">All Orders</a></li>
+        <li><a href="#" onclick="showSection('users'); return false;">Users</a></li>
+        <li><a href="#" onclick="showSection('contacts'); return false;">Contacts</a></li>
+        <li><a href="#" onclick="showSection('tickets'); return false;">Tickets</a></li>
+        <li><a href="#" onclick="showSection('payments'); return false;">Payments</a></li>
+        <li><a href="#" onclick="showSection('chats'); return false;">Chat Messages</a></li>
+        <li><a href="#" onclick="logout(); return false;" style="color: var(--neon-pink);">Logout</a></li>
+      </ul>
+    </aside>
+
+    <main class="dashboard-content">
+      <div id="overviewSection">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">Admin <span style="color: var(--neon-blue);">Overview</span></h2>
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card"><div class="spinner" style="margin: 0 auto;"></div></div>
+          <div class="stat-card"><div class="spinner" style="margin: 0 auto;"></div></div>
+          <div class="stat-card"><div class="spinner" style="margin: 0 auto;"></div></div>
+          <div class="stat-card"><div class="spinner" style="margin: 0 auto;"></div></div>
+          <div class="stat-card"><div class="spinner" style="margin: 0 auto;"></div></div>
+        </div>
+      </div>
+
+      <div id="ordersSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">All <span style="color: var(--neon-blue);">Orders</span></h2>
+        <div id="allOrdersList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+
+      <div id="usersSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">All <span style="color: var(--neon-blue);">Users</span></h2>
+        <div id="usersList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+
+      <div id="contactsSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">Contact <span style="color: var(--neon-blue);">Messages</span></h2>
+        <div id="contactsList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+
+      <div id="ticketsSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">Support <span style="color: var(--neon-blue);">Tickets</span></h2>
+        <div id="allTicketsList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+
+      <div id="paymentsSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">All <span style="color: var(--neon-blue);">Payments</span></h2>
+        <div id="allPaymentsList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+
+      <div id="chatsSection" style="display: none;">
+        <h2 style="font-family: 'Orbitron', sans-serif; margin-bottom: 1.5rem;">Chat <span style="color: var(--neon-blue);">Messages</span></h2>
+        <div id="chatsList"><div class="spinner" style="margin: 2rem auto;"></div></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/main.js"></script>
+  <script>
+    if (!isLoggedIn() || !isAdmin()) {
+      window.location.href = isLoggedIn() ? '/dashboard.html' : '/login.html';
+    }
+
+    function showSection(section) {
+      document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      ['overview', 'orders', 'users', 'contacts', 'tickets', 'payments', 'chats'].forEach(s => {
+        const el = document.getElementById(s + 'Section');
+        if (el) el.style.display = 'none';
+      });
+      document.getElementById(section + 'Section').style.display = 'block';
+    }
+
+    async function loadStats() {
+      try {
+        const data = await apiRequest('/admin/stats');
+        document.getElementById('statsGrid').innerHTML = `
+          <div class="stat-card">
+            <h4>${data.stats.totalUsers}</h4>
+            <p>Total Users</p>
+          </div>
+          <div class="stat-card">
+            <h4>${data.stats.totalOrders}</h4>
+            <p>Total Orders</p>
+          </div>
+          <div class="stat-card">
+            <h4>${data.stats.totalContacts}</h4>
+            <p>Contacts</p>
+          </div>
+          <div class="stat-card">
+            <h4>${data.stats.totalTickets}</h4>
+            <p>Tickets</p>
+          </div>
+          <div class="stat-card">
+            <h4>${data.stats.totalChats}</h4>
+            <p>Chat Messages</p>
+          </div>
+          <div class="stat-card">
+            <h4>${data.stats.totalPayments || 0}</h4>
+            <p>Payments</p>
+          </div>
+        `;
+      } catch (error) {
+        document.getElementById('statsGrid').innerHTML = '<p style="color: var(--neon-pink);">Failed to load stats</p>';
+      }
+    }
+
+    async function loadAllOrders() {
+      try {
+        const data = await apiRequest('/admin/orders');
+        const container = document.getElementById('allOrdersList');
+        
+        if (data.orders.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No orders yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>User</th><th>Service</th><th>Budget</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+        data.orders.forEach(order => {
+          html += `<tr>
+            <td>#${order.id}</td>
+            <td>${order.fullName}<br><small>${order.email}</small></td>
+            <td>${order.service_type.replace('_', ' ').toUpperCase()}</td>
+            <td>${order.budget.replace('_', ' ').toUpperCase()}</td>
+            <td><span class="status-badge status-${order.status}">${order.status.replace('_', ' ')}</span></td>
+            <td>${new Date(order.created_at).toLocaleDateString()}</td>
+            <td>
+              <select onchange="updateOrderStatus(${order.id}, this.value)" style="background: var(--dark-bg); color: white; border: 1px solid var(--glass-border); padding: 0.3rem; border-radius: 5px;">
+                <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>Pending</option>
+                <option value="in_progress" ${order.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>Completed</option>
+                <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+              </select>
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('allOrdersList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load orders</p>';
+      }
+    }
+
+    async function updateOrderStatus(id, status) {
+      try {
+        await apiRequest(`/admin/orders/${id}/status`, {
+          method: 'PUT',
+          body: { status }
+        });
+        showToast('Order status updated');
+      } catch (error) {
+        console.error('Update error:', error);
+      }
+    }
+
+    async function loadUsers() {
+      try {
+        const data = await apiRequest('/admin/users');
+        const container = document.getElementById('usersList');
+        
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody>';
+        data.users.forEach(user => {
+          html += `<tr>
+            <td>#${user.id}</td>
+            <td>${user.fullName}</td>
+            <td>${user.email}</td>
+            <td><span class="status-badge" style="background: ${user.role === 'admin' ? 'rgba(188, 19, 254, 0.2)' : 'rgba(0, 243, 255, 0.2)'}; color: ${user.role === 'admin' ? 'var(--neon-purple)' : 'var(--neon-blue)'};">${user.role}</span></td>
+            <td>${new Date(user.created_at).toLocaleDateString()}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('usersList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load users</p>';
+      }
+    }
+
+    async function loadContacts() {
+      try {
+        const data = await apiRequest('/admin/contacts');
+        const container = document.getElementById('contactsList');
+        
+        if (data.contacts.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No contact messages yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Subject</th><th>Message</th><th>Date</th></tr></thead><tbody>';
+        data.contacts.forEach(contact => {
+          html += `<tr>
+            <td>#${contact.id}</td>
+            <td>${contact.name}</td>
+            <td>${contact.email}</td>
+            <td>${contact.subject}</td>
+            <td>${contact.message.substring(0, 50)}${contact.message.length > 50 ? '...' : ''}</td>
+            <td>${new Date(contact.created_at).toLocaleDateString()}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('contactsList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load contacts</p>';
+      }
+    }
+
+    async function loadAllTickets() {
+      try {
+        const data = await apiRequest('/admin/tickets');
+        const container = document.getElementById('allTicketsList');
+        
+        if (data.tickets.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No tickets yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>User</th><th>Category</th><th>Subject</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+        data.tickets.forEach(ticket => {
+          html += `<tr>
+            <td>#${ticket.id}</td>
+            <td>${ticket.name}<br><small>${ticket.email}</small></td>
+            <td>${ticket.category.toUpperCase()}</td>
+            <td>${ticket.subject}</td>
+            <td><span class="status-badge status-${ticket.status}">${ticket.status.replace('_', ' ')}</span></td>
+            <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
+            <td>
+              <select onchange="updateTicketStatus(${ticket.id}, this.value)" style="background: var(--dark-bg); color: white; border: 1px solid var(--glass-border); padding: 0.3rem; border-radius: 5px;">
+                <option value="open" ${ticket.status === 'open' ? 'selected' : ''}>Open</option>
+                <option value="in_progress" ${ticket.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                <option value="resolved" ${ticket.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                <option value="closed" ${ticket.status === 'closed' ? 'selected' : ''}>Closed</option>
+              </select>
+            </td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('allTicketsList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load tickets</p>';
+      }
+    }
+
+    async function updateTicketStatus(id, status) {
+      try {
+        await apiRequest(`/admin/tickets/${id}/status`, {
+          method: 'PUT',
+          body: { status }
+        });
+        showToast('Ticket status updated');
+      } catch (error) {
+        console.error('Update error:', error);
+      }
+    }
+
+    async function loadChats() {
+      try {
+        const data = await apiRequest('/chat');
+        const container = document.getElementById('chatsList');
+        
+        if (data.chats.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No chat messages yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Message</th><th>Date</th></tr></thead><tbody>';
+        data.chats.forEach(chat => {
+          html += `<tr>
+            <td>#${chat.id}</td>
+            <td>${chat.name}</td>
+            <td>${chat.email}</td>
+            <td>${chat.message}</td>
+            <td>${new Date(chat.created_at).toLocaleDateString()}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('chatsList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load chats</p>';
+      }
+    }
+
+    async function loadAllPayments() {
+      try {
+        const data = await apiRequest('/payment/all');
+        const container = document.getElementById('allPaymentsList');
+
+        if (data.payments.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); padding: 2rem;">No payments yet</p>';
+          return;
+        }
+
+        let html = '<table class="data-table"><thead><tr><th>ID</th><th>User</th><th>Order</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction ID</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+        data.payments.forEach(p => {
+          html += '<tr>' +
+            '<td>#' + p.id + '</td>' +
+            '<td>' + (p.user_name || '-') + '<br><small>' + (p.user_email || '-') + '</small></td>' +
+            '<td>#' + p.order_id + ' - ' + (p.service_type || '').replace('_', ' ').toUpperCase() + '</td>' +
+            '<td>$' + parseFloat(p.amount).toFixed(2) + '</td>' +
+            '<td>' + p.method.toUpperCase() + '</td>' +
+            '<td><span class="status-badge status-' + p.status + '">' + p.status + '</span></td>' +
+            '<td>' + (p.transaction_id || '-') + '</td>' +
+            '<td>' + new Date(p.created_at).toLocaleDateString() + '</td>' +
+            '<td>' +
+              '<select onchange="updatePaymentStatus(' + p.id + ', this.value)" style="background: var(--dark-bg); color: white; border: 1px solid var(--glass-border); padding: 0.3rem; border-radius: 5px;">' +
+                '<option value="pending" ' + (p.status === 'pending' ? 'selected' : '') + '>Pending</option>' +
+                '<option value="completed" ' + (p.status === 'completed' ? 'selected' : '') + '>Completed</option>' +
+                '<option value="failed" ' + (p.status === 'failed' ? 'selected' : '') + '>Failed</option>' +
+                '<option value="refunded" ' + (p.status === 'refunded' ? 'selected' : '') + '>Refunded</option>' +
+              '</select>' +
+            '</td>' +
+          '</tr>';
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      } catch (error) {
+        document.getElementById('allPaymentsList').innerHTML = '<p style="text-align: center; color: var(--neon-pink);">Failed to load payments</p>';
+      }
+    }
+
+    async function updatePaymentStatus(id, status) {
+      try {
+        await apiRequest('/admin/payments/' + id + '/status', {
+          method: 'PUT',
+          body: { status }
+        });
+        showToast('Payment status updated');
+      } catch (error) {
+        console.error('Update error:', error);
+      }
+    }
+
+    loadStats();
+    loadAllOrders();
+    loadUsers();
+    loadContacts();
+    loadAllTickets();
+    loadAllPayments();
+    loadChats();
+  </script>
+</body>
+</html>
+

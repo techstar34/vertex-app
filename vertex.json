@@ -1,0 +1,68 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "fullName": "Vertex Admin",
+      "email": "admin@vertex.com",
+      "password": "$2a$10$iaPsXWDmNhjBk8dWnvQ3DujOH2PWY.T.EDC3BoeAWNoYvdvoB4eY2",
+      "role": "admin",
+      "created_at": "2026-04-26T19:28:02.035Z"
+    },
+    {
+      "id": 2,
+      "fullName": "Rohit Yadav ",
+      "email": "rohityadav13915@gmail.com",
+      "password": "$2a$10$yLCgdv.7VqHZmqxYn9x0IOtkQSmluFxQz/FNlD4YYvgYYPRWMvWae",
+      "role": "admin",
+      "created_at": "2026-04-26T19:30:14.692Z"
+    },
+    {
+      "id": 3,
+      "fullName": "Sandipto Pal",
+      "email": "sandipto.pal@vertex.com",
+      "password": "$2a$10$K3iICNiPqbJ2TElcbQdK8.sCMX/0C3J9aadOgB/hvR7C9adhTgPzO",
+      "role": "admin",
+      "created_at": "2026-04-27T06:27:26.032Z"
+    },
+    {
+      "id": 4,
+      "fullName": "Arunava Pradhan",
+      "email": "arunava.pradhan@vertex.com",
+      "password": "$2a$10$24FiJenEglxJUH.1G5UoG.CJkU5F83ovnxqpyt1gJKd8TIM8adNby",
+      "role": "admin",
+      "created_at": "2026-04-27T06:27:26.110Z"
+    },
+    {
+      "id": 5,
+      "fullName": "Rahul kumar",
+      "email": "raulkumar@gmail.com",
+      "password": "$2a$10$6GWMfE/642WRB5dKPCafQOz1CPNZqcs5W95KQIdy6NofISfSd3CzK",
+      "role": "user",
+      "created_at": "2026-04-27T06:41:34.383Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": 1,
+      "user_id": 5,
+      "service_type": "website",
+      "project_details": "need a phography website for buisness\n",
+      "budget": "under_500",
+      "status": "pending",
+      "created_at": "2026-04-27T06:42:30.892Z",
+      "updated_at": "2026-04-27T06:42:30.892Z"
+    }
+  ],
+  "contacts": [],
+  "tickets": [],
+  "chats": [],
+  "payments": [],
+  "nextId": {
+    "users": 6,
+    "orders": 2,
+    "contacts": 1,
+    "tickets": 1,
+    "chats": 1,
+    "payments": 1
+  }
+}
